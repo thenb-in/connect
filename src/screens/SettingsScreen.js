@@ -30,13 +30,16 @@ import {
   getLlmConfig,
   getLlmKeys,
   getUserProfile,
+  hasLlmDataConsent,
   hasLlmKey,
   isOnboardingComplete,
   userProfileEntryCount,
   LLM_PROVIDER_META,
+  setLlmDataConsent,
 } from '../storage';
 import LlmKeyModal from '../components/LlmKeyModal';
 import CategoriseProposalModal from '../components/CategoriseProposalModal';
+import LlmConsentModal from '../components/LlmConsentModal';
 import ExportImportModal from '../components/ExportImportModal';
 import UserContextModal from '../components/UserContextModal';
 import { useRecategorise } from '../hooks/useRecategorise';
@@ -182,6 +185,27 @@ const SettingsScreen = ({ navigation }) => {
   }, []);
   const llm = useMemo(() => getLlmConfig(), [llmBump]);
   const llmKeysSnapshot = useMemo(() => getLlmKeys(), [llmBump]);
+  // Read on every render (one synchronous MMKV lookup) so the row reflects a
+  // consent given moments ago via LlmConsentModal without extra plumbing.
+  const llmConsentGiven = hasLlmDataConsent();
+
+  const onWithdrawLlmConsent = useCallback(() => {
+    Alert.alert(
+      'Stop uploading contact details?',
+      'Connect will no longer send contact details to your LLM provider. You will be asked again before any future upload.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Withdraw consent',
+          style: 'destructive',
+          onPress: () => {
+            setLlmDataConsent(false);
+            setLlmBump((b) => b + 1);
+          },
+        },
+      ],
+    );
+  }, []);
   const userProfileSnapshot = useMemo(() => getUserProfile(), [contextBump]);
   const userProfileCount = userProfileEntryCount(userProfileSnapshot);
 
@@ -240,6 +264,7 @@ const SettingsScreen = ({ navigation }) => {
     pendingProposal,
     applyEditedProposal,
     dismissProposal,
+    consentModalProps,
     llmPromptOpen,
     setLlmPromptOpen,
     llmPromptError,
@@ -644,6 +669,32 @@ const SettingsScreen = ({ navigation }) => {
           </TouchableOpacity>
 
           <View style={styles.divider} />
+
+          {llmConsentGiven ? (
+            <>
+              <TouchableOpacity
+                style={styles.row}
+                onPress={onWithdrawLlmConsent}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.iconWrap, styles.iconWrapNeutral]}>
+                  <Icon
+                    name="cloud-check-outline"
+                    size={20}
+                    color={theme.colors.primary}
+                  />
+                </View>
+                <View style={styles.rowBody}>
+                  <Text style={styles.rowTitle}>Contact upload allowed</Text>
+                  <Text style={styles.rowSubtitle}>
+                    You agreed to send contact details to your LLM provider
+                    for grouping. Tap to withdraw consent.
+                  </Text>
+                </View>
+              </TouchableOpacity>
+              <View style={styles.divider} />
+            </>
+          ) : null}
           </>
           ) : null}
 
@@ -801,6 +852,8 @@ const SettingsScreen = ({ navigation }) => {
         }}
         useLocalLabel="Use local heuristics anyway"
       />
+
+      <LlmConsentModal {...consentModalProps} />
 
       <CategoriseProposalModal
         visible={!!pendingProposal}

@@ -1,10 +1,15 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, Vibration } from 'react-native';
 import {
   applyProposal,
   proposeContactGroups,
 } from '../engine/categorization';
-import { getContacts, getGroups, setLastCategorizedAt } from '../storage';
+import {
+  getContacts,
+  getGroups,
+  setLastCategorizedAt,
+  setLlmDataConsent,
+} from '../storage';
 
 // Haptic patterns used as the "done" cue when the categorisation alert
 // appears. The project doesn't ship a sound library so we use Vibration for
@@ -52,6 +57,11 @@ export const useRecategorise = ({ onComplete } = {}) => {
   // cancel. Carries `allowNewGroups` so the modal and the apply step both
   // know which mode they're in.
   const [pendingProposal, setPendingProposal] = useState(null);
+  // Set when the engine refused to call the LLM because the user hasn't
+  // consented to uploading contact details. Holds the provider (for the
+  // disclosure copy) and the exact run options so we can resume the same
+  // run once the user answers. Non-null ⇒ LlmConsentModal is visible.
+  const [consentRequest, setConsentRequest] = useState(null);
 
   // Centralised handler for every non-success proposal source. Returns true
   // when it handled the result (caller should bail), false otherwise. Each
@@ -116,6 +126,13 @@ export const useRecategorise = ({ onComplete } = {}) => {
           existingGroups,
           onProgress: (p) => setCategoriseProgress(p),
         });
+        if (proposal.source === 'no_consent') {
+          setConsentRequest({
+            provider: proposal.provider,
+            options: { allowNewGroups, useLocal },
+          });
+          return;
+        }
         if (handleProposalError(proposal)) return;
         // Success → show the review modal. Stash the mode + useLocal flag
         // on the proposal so the modal can adapt and the apply step uses
@@ -181,6 +198,35 @@ export const useRecategorise = ({ onComplete } = {}) => {
     setPendingProposal(null);
   }, []);
 
+  // Consent answers. Both resume the interrupted run so the caller's flow
+  // (e.g. onboarding waiting on a proposal) always progresses: accepting
+  // re-runs with the LLM, declining re-runs fully on-device.
+  const acceptConsent = useCallback(() => {
+    const req = consentRequest;
+    setConsentRequest(null);
+    setLlmDataConsent(true);
+    if (req) {
+      startCategorise(req.options);
+    }
+  }, [consentRequest, startCategorise]);
+
+  const declineConsent = useCallback(() => {
+    const req = consentRequest;
+    setConsentRequest(null);
+    startCategorise({ ...(req?.options || {}), useLocal: true });
+  }, [consentRequest, startCategorise]);
+
+  // Spread straight onto <LlmConsentModal />.
+  const consentModalProps = useMemo(
+    () => ({
+      visible: !!consentRequest,
+      provider: consentRequest?.provider,
+      onAccept: acceptConsent,
+      onDecline: declineConsent,
+    }),
+    [consentRequest, acceptConsent, declineConsent],
+  );
+
   return {
     categorising,
     categoriseProgress,
@@ -188,6 +234,7 @@ export const useRecategorise = ({ onComplete } = {}) => {
     pendingProposal,
     applyEditedProposal,
     dismissProposal,
+    consentModalProps,
     llmPromptOpen,
     setLlmPromptOpen,
     llmPromptError,

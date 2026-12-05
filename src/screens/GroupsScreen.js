@@ -35,6 +35,7 @@ import {
 } from '../storage';
 import LlmKeyModal from '../components/LlmKeyModal';
 import CategoriseProposalModal from '../components/CategoriseProposalModal';
+import LlmConsentModal from '../components/LlmConsentModal';
 import { useRecategorise } from '../hooks/useRecategorise';
 import { AI_GROUPING_ENABLED } from '../featureFlags';
 
@@ -108,6 +109,7 @@ const GroupsScreen = ({ navigation, route }) => {
     pendingProposal,
     applyEditedProposal,
     dismissProposal,
+    consentModalProps,
     llmPromptOpen,
     setLlmPromptOpen,
     llmPromptError,
@@ -593,6 +595,8 @@ const GroupsScreen = ({ navigation, route }) => {
         }}
         useLocalLabel="Use local heuristics anyway"
       />
+
+      <LlmConsentModal {...consentModalProps} />
 
       <CategoriseProposalModal
         visible={!!pendingProposal}
