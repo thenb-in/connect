@@ -295,11 +295,53 @@ AUTO-CATEGORISATION
 Groups can be filled in automatically. On iOS this runs entirely on-device using
 local heuristics — no network request is involved and no key is required.
 
+DATA EXPORT (user-initiated only)
+Settings → "Export your data" writes a JSON backup and hands it to the standard iOS
+share sheet. The user chooses where it goes (Files, AirDrop, etc.). Connect never
+sends it anywhere on its own and has no server to send it to.
+
 PRIVACY
 This build makes no network requests at all. No accounts, no analytics, no ads, no
 third-party trackers, and no backend of any kind. All user data stays in on-device
 storage and can be exported or deleted from Settings. The App Privacy answer is
 "Data Not Collected", which reflects the binary exactly.
+```
+
+---
+
+## 10b. Reply to the Guideline 5.1.2 rejection (submission 5ba29d0f, build 1.0 (6))
+
+Apple said the app "appears to upload the user's Contacts to a server". The iOS
+build does not: the only upload path (AI grouping) is compiled out on iOS. Apple
+asks for a reply confirming that **and** the same text in App Store Connect →
+App Review Information → Notes (§10 above, which now includes it).
+
+Paste as the reply in Resolution Center:
+
+```
+Hello App Review,
+
+Thank you for the review. We confirm that Connect does NOT upload the user's
+Contacts, or any other personal data, to a server.
+
+• Connect has no backend, no account system, no analytics and no third-party SDKs.
+  The iOS binary makes no network requests with user data.
+• Contacts are read on-device to build the user's reconnect list and are stored
+  only in the app's local storage on the iPhone. Auto-grouping runs entirely
+  on-device using local heuristics.
+• The only way data leaves the app is "Settings → Export your data", which the
+  user starts themselves. It hands a JSON backup to the standard iOS share sheet,
+  and the user picks the destination. The app does not transmit it.
+
+To make this clear to users, the next build also:
+• updates NSContactsUsageDescription to: "Connect reads your contacts to remind
+  you who to stay in touch with. Your contacts are stored only on this iPhone and
+  are never uploaded to any server."
+• states the same on the onboarding screen shown before the Contacts permission
+  prompt.
+
+We've added this information to the App Review Information notes. Please let us
+know if you need anything else.
 ```
 
 ---

@@ -79,6 +79,9 @@ const K = {
   // LLM_ACTIVE is which provider's key to use for categorisation.
   LLM_KEYS: 'connect.llmKeys',
   LLM_ACTIVE: 'connect.llmActiveProvider',
+  // Explicit, revocable consent to send contact details to the user's chosen
+  // LLM provider. `{ version, at }` — see LLM_DATA_CONSENT_VERSION below.
+  LLM_DATA_CONSENT: 'connect.llmDataConsent',
   LAST_CATEGORIZED_AT: 'connect.lastCategorizedAt',
   CACHED_PROPOSAL: 'connect.cachedCategorization',
   GEMINI_MODEL: 'connect.geminiModel',
@@ -1122,6 +1125,30 @@ export const clearLlmConfig = () => {
   storage.delete(K.LLM_KEY);
 };
 
+// ---------- LLM data-sharing consent ----------
+// App Store 5.1.2 / Play "prominent disclosure": before ANY contact detail is
+// sent off the device the user must be told what is sent, to whom, and why,
+// and must agree. Consent is stored with the disclosure version it was given
+// against — bump LLM_DATA_CONSENT_VERSION whenever the set of fields sent or
+// the purpose changes, and every user is asked again on their next run.
+export const LLM_DATA_CONSENT_VERSION = 1;
+
+export const getLlmDataConsent = () => readJson(K.LLM_DATA_CONSENT, null);
+
+export const hasLlmDataConsent = () =>
+  getLlmDataConsent()?.version === LLM_DATA_CONSENT_VERSION;
+
+export const setLlmDataConsent = (granted) => {
+  if (granted) {
+    writeJson(K.LLM_DATA_CONSENT, {
+      version: LLM_DATA_CONSENT_VERSION,
+      at: Date.now(),
+    });
+  } else {
+    storage.delete(K.LLM_DATA_CONSENT);
+  }
+};
+
 // True when ANY provider has a key configured.
 export const hasLlmKey = () => Object.keys(getLlmKeys()).length > 0;
 
@@ -1204,7 +1231,14 @@ export const clearConnectStorage = () => {
 // `clearConnectStorage` behaviour and also clears onboarding/setup flags so
 // the user lands back at the welcome screen.
 const SCOPE_KEYS = {
-  llmKey: [K.LLM_PROVIDER, K.LLM_KEY, K.LLM_KEYS, K.LLM_ACTIVE, K.GEMINI_MODEL],
+  llmKey: [
+    K.LLM_PROVIDER,
+    K.LLM_KEY,
+    K.LLM_KEYS,
+    K.LLM_ACTIVE,
+    K.GEMINI_MODEL,
+    K.LLM_DATA_CONSENT,
+  ],
   groups: [K.GROUPS, K.CONTACT_GROUPS, K.MANUAL_CONTACTS, K.LAST_CATEGORIZED_AT, K.CACHED_PROPOSAL],
   callLogs: [K.CALL_LOGS, K.LAST_ANALYZED_AT, K.CALL_LOG_BASELINE_AT],
   contacts: [K.CONTACTS, K.DONT_SUGGEST, K.CARD_DISMISSALS],

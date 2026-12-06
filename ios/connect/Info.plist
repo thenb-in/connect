@@ -34,7 +34,7 @@
 		<true/>
 	</dict>
 	<key>NSContactsUsageDescription</key>
-	<string>Connect reads your contacts to help you stay in touch with people who matter to you.</string>
+	<string>Connect reads your contacts to remind you who to stay in touch with. Your contacts are stored only on this iPhone and are never uploaded to any server.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Connect never browses or reads your photo library. This permission exists only so the system share sheet can handle files when you export or share your data.</string>
 	<key>UIAppFonts</key>

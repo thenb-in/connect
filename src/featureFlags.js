@@ -18,5 +18,13 @@ import { Platform } from 'react-native';
  * When false: the LLM key UI is hidden and the categorisation engine is pinned
  * to the on-device heuristic path, so no network call can be reached at all.
  * Grouping itself still works — it just uses local heuristics only.
+ *
+ * Before flipping this on for iOS (App Review 5.1.2):
+ *   - NSContactsUsageDescription in ios/connect/Info.plist currently promises
+ *     contacts are "never uploaded" — reword it to say they are uploaded to
+ *     the user's chosen LLM provider only if the user agrees.
+ *   - Update the App Privacy label and store copy.
+ * The in-app consent gate (LlmConsentModal + hasLlmDataConsent in the engine)
+ * is already enforced on every platform.
  */
 export const AI_GROUPING_ENABLED = Platform.OS !== 'ios';

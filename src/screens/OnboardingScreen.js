@@ -45,6 +45,7 @@ import {
   isHelperContact,
 } from '../engine/categorization';
 import CategoriseProposalModal from '../components/CategoriseProposalModal';
+import LlmConsentModal from '../components/LlmConsentModal';
 import ClusterKeywordModal, {
   AUTO_SELECT_MIN_MEMBERS,
 } from '../components/ClusterKeywordModal';
@@ -310,6 +311,7 @@ const OnboardingScreen = ({ navigation, onFinished }) => {
     pendingProposal,
     applyEditedProposal,
     dismissProposal,
+    consentModalProps,
     categorising,
   } = useRecategorise();
 
@@ -903,7 +905,9 @@ const OnboardingScreen = ({ navigation, onFinished }) => {
               {
                 icon: 'contacts',
                 title: 'Import contacts',
-                body: 'So we know who you might want to reconnect with.',
+                body: AI_GROUPING_ENABLED
+                  ? 'So we know who you might want to reconnect with. Stored only on this device — nothing is uploaded unless you later choose AI grouping and agree.'
+                  : 'So we know who you might want to reconnect with. Stored only on this device and never uploaded to any server.',
                 state: perms.contacts,
               },
               showCallLogStep && {
@@ -1131,6 +1135,8 @@ const OnboardingScreen = ({ navigation, onFinished }) => {
         clusters={keywordClusters}
         onConfirm={onKeywordConfirm}
       />
+
+      <LlmConsentModal {...consentModalProps} />
 
       <CategoriseProposalModal
         visible={!!pendingProposal}

@@ -4,6 +4,7 @@ import {
   getLlmConfig,
   getManualContactsSet,
   getUserProfile,
+  hasLlmDataConsent,
 } from '../../storage';
 import { mergeGroupsByKey } from './shared';
 import {
@@ -36,6 +37,9 @@ import { enforceConstraints } from './step4Transform';
  *                      locally without an LLM call; the rest came from the
  *                      model.
  *   - 'no_key'       — no LLM key configured.
+ *   - 'no_consent'   — key is set but the user has not (or no longer) agreed
+ *                      to send contact details to the provider. Nothing was
+ *                      sent; the caller must ask for consent first.
  *   - 'invalid_key'  — provider rejected the key (4xx auth).
  *   - 'llm_failed'   — any other LLM/network/model error (e.g. 404 model).
  *   - 'llm_empty'    — LLM call succeeded but produced no groups (and the
@@ -260,6 +264,18 @@ export const proposeContactGroups = async ({
   const { provider, key } = getLlmConfig();
   if (!provider || !key) {
     return { source: 'no_key', groups: [], tokens: 0, error: 'No LLM key configured' };
+  }
+  // Hard privacy gate (App Store 5.1.2): contact details never leave the
+  // device without the user's explicit, current consent. Enforced here — not
+  // only in the UI — so no entry point can bypass it.
+  if (!hasLlmDataConsent()) {
+    return {
+      source: 'no_consent',
+      groups: [],
+      tokens: 0,
+      provider,
+      error: 'Consent to share contact details with the LLM provider is required',
+    };
   }
   trace.llm.context.provider = provider;
 
